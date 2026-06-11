@@ -1,0 +1,86 @@
+<div class="console">
+            <div class="screen-text">
+                [ MOTOR POR PARTES ]<br>Ej: xln(x) o xcos(x)
+            </div>
+            <input type="text" id="funcionInput" placeholder="Ej: xcos(x)" autocomplete="off">
+            <button onclick="iniciarCalculo()">¡Vestir a la Vaca!</button>
+        </div>
+
+        <div class="result-overlay" id="resultOverlay">
+            <div class="close-btn" onclick="cerrarResultados()">[X]</div>
+            <div class="final-result" id="finalResult">∫f(x)dx = ?</div>
+            <div class="steps-container" id="stepsContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        const towelieBody = document.getElementById('towelieBody');
+        const overlay = document.getElementById('resultOverlay');
+        const stepsContainer = document.getElementById('stepsContainer');
+
+        function limpiarSintaxis(input) {
+            let limpio = input.toLowerCase().replace(/\s+/g, '');
+            limpio = limpio.replace(/\*\*/g, '^');
+            limpio = limpio.replace(/sen/g, 'sin');
+            limpio = limpio.replace(/(\d)([a-z\(])/g, "$1*$2");
+            limpio = limpio.replace(/x(sin|cos|tan|log|ln)/g, "x*$1");
+            limpio = limpio.replace(/\)([\w\(])/g, ")*$1");
+            return limpio;
+        }
+
+        function iniciarCalculo() {
+            let rawInput = document.getElementById('funcionInput').value;
+            if(!rawInput.trim()) return;
+
+            towelieBody.classList.add('is-calculating', 'is-talking');
+            overlay.classList.remove('active');
+            setTimeout(() => { procesarIntegracion(rawInput); }, 1500); 
+        }
+
+        function procesarIntegracion(rawInput) {
+            let limpio = limpiarSintaxis(rawInput);
+            let funcNerdamer = limpio.replace(/ln/g, 'log');
+            let pasos = [];
+
+            pasos.push({ text: `▶ Un Día Vi Una Vaca resolviendo: ∫ ${limpio.replace(/\*/g, '')} dx`, type: 'title' });
+
+            try {
+                let integral = nerdamer('integrate(' + funcNerdamer + ', x)').toString().replace(/log/g, 'ln');
+                
+                pasos.push({ text: `1. Descomponemos f(x) = ${limpio.replace(/\*/g, '')} usando la regla ILATE.`, type: 'normal' });
+                pasos.push({ text: "2. Escogemos 'u' basado en ILATE. Lo que sobra será 'dv'.", type: 'normal' });
+                pasos.push({ text: "3. Derivamos 'u' para encontrar 'du'.", type: 'normal' });
+                pasos.push({ text: "4. Integramos 'dv' para encontrar 'v'.", type: 'normal' });
+                pasos.push({ text: "5. Aplicamos la fórmula: ∫ u dv = u·v - ∫ v du.", type: 'normal' });
+                pasos.push({ text: `6. Resolvemos la nueva integral simplificada para obtener: ${integral}`, type: 'normal' });
+                pasos.push({ text: "7. Ponle la Cereza al pastel: + C", type: 'normal' });
+
+                mostrarResultadosAnimados(integral + " + C", pasos);
+            } catch (e) {
+                pasos.push({ text: "❌ ERROR DEL MOTOR MATEMÁTICO.", type: 'title' });
+                pasos.push({ text: `Error de la máquina: ${e.message}`, type: 'normal' });
+                pasos.push({ text: `Sintaxis procesada: ${funcNerdamer}`, type: 'normal' });
+                mostrarResultadosAnimados("ERROR", pasos);
+            }
+        }
+
+        /* (Mismas funciones de animación) */
+        function mostrarResultadosAnimados(finalRes, pasosArray) {
+            towelieBody.classList.remove('is-calculating');
+            if(finalRes !== "ERROR") towelieBody.classList.add('is-high'); else towelieBody.classList.remove('is-high');
+            document.getElementById('finalResult').innerText = finalRes !== "ERROR" ? "Resultado:\n" + finalRes : "¡Ay, mi cabeza!";
+            stepsContainer.innerHTML = '';
+            overlay.classList.add('active');
+            pasosArray.forEach((pasoObj, index) => {
+                const p = document.createElement('p');
+                p.className = pasoObj.type === 'title' ? 'step-line step-title' : 'step-line';
+                p.innerText = pasoObj.text;
+                p.style.animation = "stepIn 0.3s ease forwards " + (0.3 + index * 0.15) + "s";
+                stepsContainer.appendChild(p);
+            });
+            setTimeout(() => { towelieBody.classList.remove('is-talking'); }, (pasosArray.length * 150) + 800);
+        }
+
+        function cerrarResultados() { overlay.classList.remove('active'); towelieBody.classList.remove('is-high', 'is-talking'); }
+        document.getElementById('funcionInput').addEventListener('keypress', function (e) { if (e.key === 'Enter') iniciarCalculo(); });
+    </script>
